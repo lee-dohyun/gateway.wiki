@@ -5,3 +5,4 @@
 ## 페이지
 
 - [클러스터 운영 인시던트 & 함정 모음](Cluster-Ops-Incidents-and-Gotchas) — 인증서/프록시, 배포 사고, 재부팅 장애, CI/CD 함정, 게이트웨이 라우트 화이트리스트 등
+- [아키텍처 결정 기록 (ADR)](Architecture-Decision-Records) — 왜 이렇게 설계했는가: 게이트웨이 단일 진입점, Keycloak 위임 인증, 단일 노드 유지, Outbox 우선, Redmine→GitHub Projects 전환
