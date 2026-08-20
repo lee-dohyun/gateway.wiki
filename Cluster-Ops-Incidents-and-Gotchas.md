@@ -83,6 +83,16 @@ Kubernetes Ingress는 다른 네임스페이스의 Service를 backend로 지정�
 
 새 마이크로서비스 저장소를 추가할 때마다 반복됐던 함정들.
 
+### 완전히 새 저장소를 만들 때 준비해야 하는 인프라 3가지 (order.api로 처음 겪음, 2026-07-29)
+
+기존 서비스에 엔드포인트만 추가하는 것과 달리, **완전히 새 GitHub 저장소**를 만들 때는 CI/CD가 저절로 되지 않는다. 아래 3가지를 전부 사람이 직접(또는 API로) 준비해야 한다 — 하나라도 빠지면 push해도 배포가 안 된다.
+
+1. **GitHub Actions repo secret**: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` — organization이 아니라 개인 계정이라 저장소마다 각각 설정해야 한다(공유 안 됨). GitHub REST API로도 등록 가능하지만 값 자체(토큰)는 어딘가에서 한 번은 사람이 입력해야 한다 — 로컬에 저장돼 있지 않고 기존 저장소에서 값을 복사해올 수도 없다(API로 조회 불가, write-only).
+2. **저장소 전용 self-hosted runner**: `k3s-home` 러너는 저장소 간 공유가 아니라 **저장소마다 별도 등록**돼 있다(`~/actions-runner-<repo>/`에 압축 풀고 `./config.sh --url ... --token <registration-token> --labels k3s-home`로 등록). registration token은 `POST /repos/{owner}/{repo}/actions/runners/registration-token`으로 발급(1시간 유효). 등록 자체는 sudo 불필요하지만, **systemd 서비스로 상시 등록하는 마지막 단계(`sudo ./svc.sh install && sudo ./svc.sh start`)는 sudo가 필요**해서 사람이 직접 실행해야 한다.
+3. **배포 전용 RBAC + kubeconfig**: 대상 네임스페이스에 `ci-<repo>-deployer` ServiceAccount + 그 Deployment 이름으로 `resourceNames` 스코프를 좁힌 Role/RoleBinding + 장기 토큰 Secret(`kubernetes.io/service-account-token` 타입, K8s 1.24+에서는 자동 생성 안 되므로 수동 생성) 만들고, 그 토큰으로 `~/.kube-ci/<repo>-deployer.kubeconfig`를 작성한다. 클러스터 API 권한만 있으면 되고 sudo 불필요.
+
+셋 다 새 서비스(예: payment-api)마다 반복해야 하는 절차다. 기존 저장소에 엔드포인트만 추가하는 경우엔 전혀 필요 없다.
+
 ### Dockerfile target 미지정 → 프로덕션에 dev 서버가 뜸
 
 multi-stage Dockerfile에서 CI가 `target: production`을 명시하지 않으면 Dockerfile의 마지막 스테이지(보통 dev용)가 기본으로 빌드된다. 실제로 프로덕션 컨테이너에 `next dev`가 떠 있던 사고가 있었다.
