@@ -1,0 +1,116 @@
+# Glossary — 도메인 용어 사전
+
+> **기준 문서.** enum 값·API 필드·DB 컬럼·i18n 키·UI 라벨에서 같은 개념에는 여기 적힌 이름을 쓴다. 새 개념·상태값은 **코드보다 먼저** 여기에 한 줄 등록한다(캐논 §3 "범위 / 근거 / 용어", gateway#239).
+> **출처는 코드**(enum·Flyway 마이그레이션)다. 코드와 이 문서가 어긋나면 코드가 맞고 이 문서를 고친다. 각 표의 "출처" 열이 검증 경로다.
+> 저장소별로 복제하지 않는다 — 한 곳(여기)에만 둔다. 마지막 검증: 2026-08-22.
+
+## 목차
+1. [주문 상태](#1-주문-상태-orderstatus)
+2. [배송 상태](#2-배송-상태-shipmentstatus)
+3. [결제 상태](#3-결제-상태-paymentstatus)
+4. [환불 상태](#4-환불-상태-refundstatus)
+5. [재고 거래 유형](#5-재고-거래-유형-inventorytransactiontype)
+6. [회원 등급](#6-회원-등급-member_grades)
+7. [권한(역할)](#7-권한역할)
+8. [사용자 식별자](#8-사용자-식별자)
+9. [미확정 용어](#9-미확정-용어--결정-시-여기-먼저)
+10. [운영 규칙](#10-운영-규칙)
+
+---
+
+## 1. 주문 상태 (`OrderStatus`)
+출처: `order.api` `com.dh.order.domain.OrderStatus` (선언 순서 그대로)
+
+| 값 | 뜻 | 비고 |
+|----|----|------|
+| `CREATED` | 주문 생성 (결제 전) | 다음 상태 `PAID` |
+| `PAID` | 결제 완료 | |
+| `PREPARING` | 상품 준비 중 | `ShipmentStatus.PREPARING` 과 **같은 단어가 두 enum 에 존재** — 코드에서 어느 쪽인지 타입으로 구분 |
+| `SHIPPED` | 발송됨 | `ShipmentStatus.SHIPPED` 와 동일 단어 |
+| `DELIVERED` | 배송 완료 | `ShipmentStatus.DELIVERED` 와 동일 단어 |
+| `CANCELLED` | 취소 | 철자 `CANCELLED`(L 두 개). `CANCELED` 만들지 말 것 |
+| `REFUNDED` | 환불 완료 (주문 관점 최종) | 환불 처리 자체의 진행 상태는 `RefundStatus` |
+
+## 2. 배송 상태 (`ShipmentStatus`)
+출처: `order.api` `com.dh.order.domain.ShipmentStatus`
+
+| 값 | 뜻 |
+|----|----|
+| `PREPARING` | 준비 중 |
+| `SHIPPED` | 발송됨 |
+| `DELIVERED` | 배송 완료 |
+
+## 3. 결제 상태 (`PaymentStatus`)
+출처: `order.api` `com.dh.order.payment.PaymentStatus`
+
+| 값 | 뜻 |
+|----|----|
+| `COMPLETED` | 승인 완료 |
+| `FAILED` | 실패 |
+
+> ⚠️ **`PENDING`(대기) 값이 없다** — 승인 결과만 저장한다. 비동기 결제(가상계좌 등)를 붙이며 대기 상태가 필요해지면 **여기에 먼저 등록**하고 enum·CHECK 제약을 함께 넓힌다(캐논 §3 DB 규칙).
+
+## 4. 환불 상태 (`RefundStatus`)
+출처: `order.api` `com.dh.order.payment.RefundStatus`
+
+| 값 | 뜻 |
+|----|----|
+| `REQUESTED` | 환불 요청됨 |
+| `COMPLETED` | 환불 완료 |
+| `REJECTED` | 거절 |
+
+## 5. 재고 거래 유형 (`InventoryTransactionType`)
+출처: `product.api` `com.dh.product.domain.InventoryTransactionType`
+
+| 값 | 뜻 |
+|----|----|
+| `RESTOCK` | 입고(재고 증가) |
+| `ADJUSTMENT` | 수동 조정 |
+| `ORDER_DEDUCT` | 주문에 의한 차감 |
+| `ORDER_RESTORE` | 주문 취소/환불에 의한 복원 |
+
+## 6. 회원 등급 (`member_grades`)
+출처: `auth.api` `db/migration/V1__member_phone_grade.sql` 시드, 엔티티 `com.dh.auth.entity.MemberGrade`
+
+| `code` | `name` | `discount_rate`(%) | `sort_order` | `is_default` |
+|--------|--------|--------------------|--------------|--------------|
+| `GENERAL` | 일반 | 0 | 1 | ✅ |
+| `SILVER` | 실버 | 2.0 | 2 | |
+| `GOLD` | 골드 | 5.0 | 3 | |
+| `VIP` | VIP | 10.0 | 4 | |
+
+- 등급 **코드는 `code` 컬럼 값**을 쓴다(`GENERAL`…). 표시명은 `name`. 둘을 섞어 키로 쓰지 말 것.
+- 승급 기준 `min_spend_amount` 는 **V1~V7 마이그레이션 어디서도 값이 설정되지 않는다**(NULL). 산정 로직은 `auth.api` `MemberService` / 등급 산정 배치를 본다.
+- 변경 이력은 `member_grade_history` 에 남는다(가입 시 기본 등급 부여 포함).
+- 2026-08-22 기준 **등급 산정만 동작하고 `discount_rate` 적용(할인)은 미구현**이다 — 할인을 구현할 때 값의 의미(%)를 바꾸지 말 것.
+
+## 7. 권한(역할)
+출처: 역할 이름이 등장하는 곳 — `gateway`, `product.api`, `order.api`, `auth.api` 코드 + Keycloak realm
+
+| 역할 | 용도 |
+|------|------|
+| `PRODUCT_MANAGER` | 상품/카탈로그 관리 API |
+| `ORDER_MANAGER` | 주문 관리 API |
+
+- 2026-08-22 이전에는 코드가 이 역할을 검사했지만 **Keycloak 에 역할 자체가 없어** RBAC 이 이름뿐이었다(수정·배포 완료). 새 역할을 만들면 **Keycloak realm 등록 + 검사하는 서비스 코드**를 같은 작업에서 함께 바꾼다.
+
+## 8. 사용자 식별자
+출처: 캐논 §3 "보안 / 인가" (posselect #210, #214)
+
+| 이름 | 뜻 | 규칙 |
+|------|----|------|
+| `X-User-Id` | Keycloak `sub` | **소유자 키는 이것만.** 게이트웨이가 항상 덮어쓴다 |
+| `X-User-Email` | 로그인 이메일 | 변경 가능하므로 **식별자로 쓰지 않는다** |
+| `public_id` | 외부 노출용 ID (UUIDv7/ULID) | 새로 노출되는 리소스는 순번 PK 대신 이것 |
+
+## 9. 미확정 용어 — 결정 시 여기 먼저
+| 개념 | 후보 | 상태 |
+|------|------|------|
+| 판매자 / 협력사 / 공급사 | `SELLER` · `PARTNER` · `VENDOR` | **미확정.** 2026-08-22 기준 4개 API 어디에도 enum 없음. 협력사 포털(gateway#45 / #212) 착수 시 **코드 작성 전에** 하나로 확정해 여기 등록 |
+| i18n 키 네이밍 | (예: `order.status.PAID`) | **미확정.** 프론트 i18n 실구현 0% — 첫 구현 PR 에서 규칙을 정해 여기 등록 |
+
+## 10. 운영 규칙
+- **enum 값·상태값을 추가/변경하는 PR 은 이 문서 갱신을 같은 작업에 포함**한다(PR 설명에 링크).
+- 같은 개념을 서비스마다 다른 이름으로 만들지 않는다. 이미 갈라진 것을 발견하면 고치지 말고(범위 밖) 이슈로 남긴다.
+- 뜻이 불명확한 값은 **추측으로 적지 않는다** — 코드 주석·이슈에서 근거를 찾아 적고, 없으면 "근거 없음"으로 둔다(캐논 §4-1).
+- 정합성 점검: `~/msa/scripts/wiki-lint.sh --repo gateway`.
