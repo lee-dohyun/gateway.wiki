@@ -103,10 +103,17 @@
 | `X-User-Email` | 로그인 이메일 | 변경 가능하므로 **식별자로 쓰지 않는다** |
 | `public_id` | 외부 노출용 ID (UUIDv7/ULID) | 새로 노출되는 리소스는 순번 PK 대신 이것 |
 
+## 8-1. 판매자·파트너 (2026-09-28 확정, gateway#214)
+| 이름 | 뜻 | 규칙 |
+|------|----|------|
+| `SELLER` / `sellers` | 상품을 파는 주체(자사 포함). 도메인 엔티티 | 코드·DB·API 필드는 전부 `seller` (`seller_id`, `SellerStatus`). `VENDOR` 쓰지 말 것 |
+| `partner` | **외부 판매자가 쓰는 포털·인증 영역의 이름** | Keycloak realm `partner`, 호스트 `partner.posselect.com`, 저장소 `partner.front`, API 경로 `/api/partner/**`. 도메인 개념이 아니라 "입구" 이름이다 |
+| `seller_id` (JWT 클레임) | partner realm 토큰이 가리키는 `sellers.id` | 데이터 범위 판정의 유일한 근거. 게이트웨이 헤더로 전달받지 않는다 |
+| staff 역할 `PARTNER` | **직원** 역할 — 입점 심사·판매자 관리 담당 | 외부 파트너 계정이 아니다(외부 파트너는 partner realm). 이름이 겹치니 주의 |
+
 ## 9. 미확정 용어 — 결정 시 여기 먼저
 | 개념 | 후보 | 상태 |
 |------|------|------|
-| 판매자 / 협력사 / 공급사 | `SELLER` · `PARTNER` · `VENDOR` | **미확정.** 2026-08-22 기준 4개 API 어디에도 enum 없음. 협력사 포털(gateway#45 / #212) 착수 시 **코드 작성 전에** 하나로 확정해 여기 등록 |
 | i18n 키 네이밍 | (예: `order.status.PAID`) | **미확정.** 프론트 i18n 실구현 0% — 첫 구현 PR 에서 규칙을 정해 여기 등록 |
 
 ## 10. 운영 규칙
