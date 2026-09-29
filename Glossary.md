@@ -111,6 +111,25 @@
 | `seller_id` (JWT 클레임) | partner realm 토큰이 가리키는 `sellers.id` | 데이터 범위 판정의 유일한 근거. 게이트웨이 헤더로 전달받지 않는다 |
 | staff 역할 `PARTNER` | **직원** 역할 — 입점 심사·판매자 관리 담당 | 외부 파트너 계정이 아니다(외부 파트너는 partner realm). 이름이 겹치니 주의 |
 
+## 8-2. 상품 판매 정책 (2026-09-29 확정, product.api#79)
+상품 1개당 1행 `product_policies`. 상품 응답(`ProductResponse`, Redis 캐시)과 분리된 별도 리소스(`.../policy`).
+
+| 이름 | 값 | 뜻 |
+|------|----|----|
+| `taxType` / `tax_type` | `TAXABLE` 과세 · `TAX_FREE` 면세 · `ZERO_RATED` 영세 | 부가세 과세 구분 |
+| `kcCertType` / `kc_cert_type` | `NONE` 대상 아님 · `SAFETY_CERT` 안전인증 · `SAFETY_CONFIRM` 안전확인 · `SUPPLIER_CONFORMITY` 공급자적합성확인 | KC 인증 유형(전기·생활용품/어린이제품). 번호는 `kcCertNumber` |
+| `shippingFeeType` / `shipping_fee_type` | `FREE` 무료 · `CONDITIONAL` 조건부 무료 · `PAID` 유료 | 배송비 정책. 조건부면 `freeShippingThreshold`(이 금액 이상 무료) |
+| `shippingFee` | 원 | 기본 배송비(유료·조건부) |
+| `shippingLeadDays` | 일 | 결제 후 출고까지 영업일 |
+| `jejuExtraFee` / `islandExtraFee` | 원 | 제주 / 도서산간 추가 배송비 |
+| `returnShippingFee` / `exchangeShippingFee` | 원 | 반품(편도) / 교환(왕복) 배송비 |
+| `returnAddress` | 문자열 | 반품·교환 받을 주소 |
+| `saleStartAt` / `saleEndAt` | 시각(없으면 제한 없음) | 판매 기간 |
+| `maxPurchaseQuantity` | 개(없으면 제한 없음) | 1회 주문 최대 수량 |
+
+- 상품의 기존 `freeShipping`(배지용 불리언)은 `shippingFeeType == FREE` 에서 파생해 맞춘다 — 둘이 어긋나지 않게.
+- 오퍼(`offers.shipping_fee`/`lead_time_days`)는 3P 판매자별 조건 자리로 남겨 둔다. 지금 화면·검수가 보는 기준은 `product_policies`.
+
 ## 9. 미확정 용어 — 결정 시 여기 먼저
 | 개념 | 후보 | 상태 |
 |------|------|------|
