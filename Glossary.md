@@ -98,6 +98,21 @@
 - 변경 이력은 `member_grade_history` 에 남는다(가입 시 기본 등급 부여 포함).
 - 2026-08-22 기준 **등급 산정만 동작하고 `discount_rate` 적용(할인)은 미구현**이다 — 할인을 구현할 때 값의 의미(%)를 바꾸지 말 것.
 
+## 6-1. 가입 마무리 — 온보딩 (2026-10-02, auth.api#42)
+출처: `auth.api` `OnboardingController` / `MemberService.isOnboardingRequired`, `customer.front` `app/onboarding`
+
+| 층 | 이름 |
+|---|---|
+| 화면 라벨(고객에게 보이는 말) | **가입 마무리** |
+| 코드·API 경로 | `onboarding` (`GET`/`POST /api/auth/onboarding`, 페이지 `/onboarding`) |
+| 응답 필드 | `required` (boolean) |
+| 거부 코드 | `AGREEMENTS_REQUIRED`, `PHONE_NOT_VERIFIED`(회원가입과 같은 코드) |
+
+- 뜻: 소셜 로그인으로 만들어진 회원이 **필수 약관 동의 + 휴대폰 본인 인증**을 마치는 절차. 일반 가입은 이 둘을 가입 시점에 받으므로 대상이 아니다.
+- **"온보딩 필요"의 판정 기준은 `members.current_phone_number IS NULL` 하나다.** 별도 상태 컬럼·enum 을 만들지 않았다 — 새로 만들면 두 기준이 어긋난다.
+- 파트너 포털의 **입점**(판매자 서류 심사, §8-1)과 다른 개념이다. 입점을 "온보딩"이라고 부르지 말 것.
+- 필수 약관 **동의 시각은 저장하지 않는다**(일반 가입도 같다 — 데이터 부재).
+
 ## 7. 권한(역할)
 출처: 역할 이름이 등장하는 곳 — `gateway`, `product.api`, `order.api`, `auth.api` 코드 + Keycloak realm
 
