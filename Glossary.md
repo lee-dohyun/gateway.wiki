@@ -113,6 +113,19 @@
 - 파트너 포털의 **입점**(판매자 서류 심사, §8-1)과 다른 개념이다. 입점을 "온보딩"이라고 부르지 말 것.
 - 필수 약관 **동의 시각은 저장하지 않는다**(일반 가입도 같다 — 데이터 부재).
 
+## 6-2. 등급 수동 조정·고정 (2026-10-02, auth.api#49)
+출처: `auth.api` `AdminMemberGradeService`, `MemberGradeRecalculationService`, `members.grade_locked` / `grade_locked_until`
+
+| 용어(화면) | 코드·컬럼·필드 | 뜻 |
+|---|---|---|
+| **수동 조정** | 이력 사유 접두어 `수동 조정: ` | 직원이 회원 등급을 직접 바꾸는 것. 구매확정액 기준 **정기 재산정**(매월 1일)과 구별한다 |
+| **등급 고정** | `members.grade_locked`(boolean), API `lock.locked` | 수동 조정한 등급을 정기 재산정이 건너뛰는 상태. **수동 조정하면 항상 고정된다** |
+| **유지 기한** | `members.grade_locked_until`(DATE), API `lockedUntil` / `lock.until` | 고정이 유효한 **마지막 날**(그날 포함, KST 기준). 비어 있으면 해제할 때까지 |
+| **고정 해제** | `DELETE /api/admin/members/{sub}/grade/lock` | 고정만 푼다. 등급은 그대로 두고 다음 정기 재산정부터 다시 계산된다 |
+
+- 기한이 지난 고정은 다음 정기 재산정이 지운다(`grade_locked=false`). 그 전에도 "유효한 고정"으로 취급하지 않는다.
+- "고정"을 `lock` 이외의 이름(`pin`, `freeze`, `hold`)으로 부르지 말 것.
+
 ## 7. 권한(역할)
 출처: 역할 이름이 등장하는 곳 — `gateway`, `product.api`, `order.api`, `auth.api` 코드 + Keycloak realm
 
