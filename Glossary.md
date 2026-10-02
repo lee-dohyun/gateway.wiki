@@ -69,6 +69,20 @@
 | `ORDER_DEDUCT` | 주문에 의한 차감 |
 | `ORDER_RESTORE` | 주문 취소/환불에 의한 복원 |
 
+## 5-1. 재고 보상 기록 (`inventory_compensations`, 2026-10-02, order.api#34)
+출처: `order.api` `V8__inventory_compensations.sql` / `InventoryCompensationStore` — 내부 테이블이라 API·화면에는 노출되지 않는다.
+
+| `kind` | 뜻 |
+|----|----|
+| `PAYMENT` | 결제 시도. 재고 차감을 보내기 전에 남긴다(주문당 1행) |
+| `REFUND` | 환불에 따른 재고 복원 |
+
+| `status` | 뜻 |
+|----|----|
+| `WATCHING` | 차감이 나갔을 수 있고 결제 결과는 아직 모른다. 오래 남으면 중간에 죽은 시도 |
+| `RESTORING` | 재고를 되돌려야 한다 — 성공할 때까지 재시도. 이 상태의 주문은 결제를 받지 않는다 |
+| `DONE` | 정리 끝 |
+
 ## 6. 회원 등급 (`member_grades`)
 출처: `auth.api` `db/migration/V1__member_phone_grade.sql` 시드, 엔티티 `com.dh.auth.entity.MemberGrade`
 
