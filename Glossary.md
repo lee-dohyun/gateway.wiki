@@ -126,6 +126,22 @@
 - 기한이 지난 고정은 다음 정기 재산정이 지운다(`grade_locked=false`). 그 전에도 "유효한 고정"으로 취급하지 않는다.
 - "고정"을 `lock` 이외의 이름(`pin`, `freeze`, `hold`)으로 부르지 말 것.
 
+## 6-3. 회원 알림함 (2026-10-04, gateway#180)
+출처: `auth.api` `V11__notifications.sql`·`com.dh.auth.entity.Notification`, `order.api` `OrderNotificationService`
+
+| 용어 | 이름(코드) | 뜻 | 비고 |
+|------|-----------|----|------|
+| 알림함 | `notifications` (auth.api) | 회원에게 온 알림 목록. 공통 헤더의 「알림」 버튼이 보여 준다 | 조회·읽음은 `/api/auth/notifications/**`, 등록은 클러스터 내부 전용 `/internal/notifications` |
+| 알림 종류 | `type` | 대문자·숫자·밑줄(`[A-Z][A-Z0-9_]*`)의 문자열. DB CHECK 로 묶지 않는다 | 새 종류를 만들면 아래 표에 먼저 등록 |
+| 중복 방지 키 | `dedupKey` | (회원, 키) 가 같으면 알림을 다시 만들지 않는다 | 형식: `<종류 소문자-하이픈>:<대상 id>` |
+| 읽음 | `read` (응답) / `read_at` (DB) | 회원이 알림을 눌렀거나 「모두 읽음」을 누른 상태 | |
+
+알림 종류 값:
+
+| 값 | 언제 | 보내는 쪽 | dedupKey |
+|----|------|-----------|----------|
+| `ORDER_PAID` | 주문 결제 완료 직후 | order.api | `order-paid:<주문 id>` |
+
 ## 7. 권한(역할)
 출처: 역할 이름이 등장하는 곳 — `gateway`, `product.api`, `order.api`, `auth.api` 코드 + Keycloak realm
 
