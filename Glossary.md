@@ -165,6 +165,20 @@
 | 문의 종류 | `type` | `PARTNERSHIP` 입점 문의 · `ADVERTISING` 광고 문의 |
 | 처리 상태 | `status` | `RECEIVED` 접수 · `REVIEWING` 검토 중 · `COMPLETED` 완료 |
 
+## 6-5. 공지사항·FAQ (2026-12-22, gateway#417)
+출처: `auth.api` `V17__notices_and_faqs.sql`·`com.dh.auth.entity.Notice`·`Faq`
+
+직원이 백오피스에서 쓰고 `www.posselect.com/notices`·`/faq` 에 나오는 글. 본문은 서식 없는 일반 텍스트다.
+
+| 용어(화면) | 이름(코드) | 뜻 |
+|------|-----------|----|
+| 공지사항 | `notices`, API `/api/notices` | 분류 `category`: `NOTICE` 공지 · `EVENT` 이벤트 · `MAINTENANCE` 점검 |
+| 자주 묻는 질문 | `faqs`, API `/api/faqs` | 분류 `category`: `DELIVERY` 배송 · `RETURN_EXCHANGE` 교환/반품 · `MEMBER` 회원 · `ORDER_PAYMENT` 주문/결제 |
+| 공지 주소의 식별자 | `publicId` / `public_id` | `/notices/{publicId}`. 이관한 글은 옛 번호(`1`~`9`) 그대로, 새 글은 UUIDv7 |
+| 게시 / 비공개 | `published` | `false` 면 쇼핑몰에 나오지 않고 상세는 404 |
+| 게시일 | `postedOn` / `posted_on` | 화면에 보이는 날짜. 예약 게시가 아니다 |
+| 표시 순서 | `sortOrder` / `sort_order` | FAQ 전용. 작은 숫자가 먼저 |
+
 ## 7. 권한(역할)
 출처: 역할 이름이 등장하는 곳 — `gateway`, `product.api`, `order.api`, `auth.api` 코드 + Keycloak realm
 
