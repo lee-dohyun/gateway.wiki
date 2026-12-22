@@ -142,6 +142,18 @@
 |----|------|-----------|----------|
 | `ORDER_PAID` | 주문 결제 완료 직후 | order.api | `order-paid:<주문 id>` |
 
+## 6-4. 사업 문의 — 입점·광고 (2026-12-22, gateway#412)
+출처: `auth.api` `V15__business_inquiries.sql`·`com.dh.auth.entity.BusinessInquiry`
+
+비로그인 방문자가 `www.posselect.com/partners`·`/ads` 에서 남기는 문의. 회원의 **1:1 문의**(`customer_inquiries`, gateway#335)와 다른 개념이고, 접수만으로 판매자 계정이 생기지 않는다(입점 심사는 §8-1 `sellers`).
+
+| 용어(화면) | 이름(코드) | 뜻 |
+|------|-----------|----|
+| 사업 문의 | `business_inquiries`, API `/api/business-inquiries` | 입점 문의와 광고 문의를 묶은 이름 |
+| 접수 번호 | `publicId` / `public_id` | UUIDv7. 순번 PK 는 노출하지 않는다 |
+| 문의 종류 | `type` | `PARTNERSHIP` 입점 문의 · `ADVERTISING` 광고 문의 |
+| 처리 상태 | `status` | `RECEIVED` 접수 · `REVIEWING` 검토 중 · `COMPLETED` 완료 |
+
 ## 7. 권한(역할)
 출처: 역할 이름이 등장하는 곳 — `gateway`, `product.api`, `order.api`, `auth.api` 코드 + Keycloak realm
 
