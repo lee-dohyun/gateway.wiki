@@ -83,6 +83,17 @@
 | `RESTORING` | 재고를 되돌려야 한다 — 성공할 때까지 재시도. 이 상태의 주문은 결제를 받지 않는다 |
 | `DONE` | 정리 끝 |
 
+## 5-2. 고객 통지 실패 기록 (`notification_failures`, 2026-12-22, order.api#80)
+출처: `order.api` `V19__notification_failures_retry.sql`·`com.dh.order.service.NotificationKind`
+
+| 값 (`status`) | 뜻 |
+|----|------|
+| `PENDING` | 재시도 대기. `next_retry_at` 이 지나면 재시도 워커가 다시 보낸다 |
+| `RESOLVED` | 재시도로 보냈거나, 받을 대상이 없어져 더 할 일이 없다 |
+| `EXHAUSTED` | 재시도 상한·유효 시간을 넘겨 자동으로는 더 보내지 않는다. 운영자가 판단한다 |
+
+통지 종류(`kind`): `PAID`(결제 완료 메일) / `PAID_INBOX`(결제 완료 알림함 등록) / `SHIPPED` / `DELIVERED` / `REFUNDED`(각각 메일)
+
 ## 6. 회원 등급 (`member_grades`)
 출처: `auth.api` `db/migration/V1__member_phone_grade.sql` 시드, 엔티티 `com.dh.auth.entity.MemberGrade`
 
