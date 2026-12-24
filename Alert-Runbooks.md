@@ -328,3 +328,88 @@ kubectl -n velero get cronjob,jobs | grep velero-offsite-sync
 
 ### 복구 절차
 - `~/msa/velero/offsite/cronjob.yaml` 배포 상태와 `secret/velero-offsite` 존재 여부를 확인한 뒤 수동 실행으로 1회 완료를 검증한다.
+
+---
+
+## OrderInventoryCompensationStuck
+
+- **조건**: `max(order_inventory_compensations_pending{job="order-api", status="RESTORING"}) > 0` (15분 지속)
+- **심각도**: `critical`
+- **원인**: 결제 실패·환불·클레임 처리 후 재고 복원(`product-api` 내부 호출)이 15분 이상 완료되지 않았다. `WATCHING`은 결제 진행 중 잠시 생기는 정상 상태이나, `RESTORING` 정체는 해당 상품의 재고 잠김·이탈 위험 신호다.
+
+### 즉시 확인
+- **Prometheus 쿼리**:
+  ```promql
+  max(order_inventory_compensations_pending{job="order-api", status="RESTORING"})
+  ```
+- **파드 및 로그 확인**:
+  ```bash
+  kubectl -n customer get pods -l 'app in (order-api,product-api)'
+  kubectl -n customer logs deploy/order-api --tail=150 | grep -iE "compensation|restor|product|error|warn"
+  ```
+- **DB 정체 건 조회**:
+  ```bash
+  kubectl -n customer exec deploy/postgres -- psql -U postgres -d ordersdb -c \
+    "SELECT id, order_id, reason, status, attempts, last_error, updated_at FROM inventory_compensations WHERE status <> 'DONE' ORDER BY updated_at ASC;"
+  ```
+
+### 복구 절차
+1. `product-api` 가용성 및 `customer` 네임스페이스 네트워크·DB 상태를 확인해 장애 원인을 제거한다.
+2. `order-api`의 보상 스윕(`InventoryCompensator`, 60초 주기)은 `EXHAUSTED` 없이 무한 재시도하므로 원인이 해소되면 자동 복구된다.
+3. `last_error`가 4xx(데이터 불일치 등 재시도로 해결 불가)라면 해당 `order_id`의 실제 상품 재고와 주문 상태를 대조한 뒤 수동 보정한다.
+4. `max(order_inventory_compensations_pending{job="order-api", status="RESTORING"}) == 0` 복귀를 확인한다.
+
+---
+
+## OrderNotificationFailureBacklog
+
+- **조건**: `max(order_notification_failures_pending{job="order-api", status="EXHAUSTED"}) > 0` 또는 `max(order_notification_failures_pending{job="order-api", status="PENDING"}) > 10` (15분 지속)
+- **심각도**: `warning`
+- **원인**: `notification_failures` 테이블에 재시도 한도(최대 10회 / 24시간)를 소진한 `EXHAUSTED` 건이 발생했거나, 일시 실패로 `PENDING` 백로그가 10건을 초과했다.
+
+### 즉시 확인
+- **Prometheus 쿼리**:
+  ```promql
+  order_notification_failures_pending{job="order-api"}
+  ```
+- **DB 백로그 상세 조회** (이메일 등 개인정보 원문 미저장):
+  ```bash
+  kubectl -n customer exec deploy/postgres -- psql -U postgres -d ordersdb -c \
+    "SELECT status, kind, attempts, next_retry_at, last_error, count(*) FROM notification_failures WHERE status <> 'RESOLVED' GROUP BY 1,2,3,4,5 ORDER BY count(*) DESC LIMIT 30;"
+  ```
+- **하위 서비스 확인**:
+  ```bash
+  kubectl -n mail get pods
+  kubectl -n customer get pods -l app=auth-api
+  kubectl -n customer logs deploy/order-api --tail=150 | grep -iE "notification|mail|smtp|authapi|error"
+  ```
+
+### 복구 절차
+1. `PENDING` 누적: `mail` 서버(SMTP 587+SASL) 또는 `auth-api` `/internal/notifications` 장애를 먼저 복구한다. 복구 후 `NotificationRetryWorker`(60초 주기)가 자동 재시도한다.
+2. `EXHAUSTED` 발생: 원인(수신자 주소 오류, 외부 SMTP 차단, `auth-api` 서킷브레이커 OPEN 등)을 확인하고, 필요한 경우 고객에게 수동 안내한 뒤 해당 행을 `RESOLVED`로 전환한다.
+3. `order_notification_failures_pending{job="order-api"}`가 0으로 수렴하는지 확인한다.
+
+---
+
+## OrderNotificationHighFailureRate
+
+- **조건**: 최근 15분 `order_notification_total{job="order-api"}` 중 `outcome="failed"` 비율이 20% 초과이고 실패 건수가 3건 이상 (5분 지속)
+- **심각도**: `warning`
+- **원인**: 단기간에 SMTP 발송 또는 `auth-api` 알림함 등록이 연속 실패하고 있다(백로그 임계치에 닿기 전 조기 감지).
+
+### 즉시 확인
+- **Prometheus 쿼리** (실패 종류별 분리):
+  ```promql
+  sum by (kind, outcome) (increase(order_notification_total{job="order-api"}[15m]))
+  ```
+- **로그 상관 조회** (Grafana Explore / Loki):
+  ```logql
+  {namespace="customer", app="order-api"} |= "notification" |= "ERROR"
+  ```
+  - `kind="PAID_INBOX"` 위주 실패 → `auth-api` `/internal/notifications` 장애·서킷브레이커 점검.
+  - `kind="PAID"|"SHIPPED"|"DELIVERED"|"REFUNDED"` 위주 실패 → `mail` 서버·SMTP 릴레이 자격증명·네트워크 정책 점검.
+
+### 복구 절차
+1. `kind`별로 실패 대상(`auth-api` vs `mail`/SMTP)을 좁혀 복구한다.
+2. `gateway#358`(외부 SMTP 릴레이) 전환 전후로 인증 실패가 났다면 `order-api`의 `MAIL_*` Secret 값과 `mail` 파드 로그를 대조한다.
+3. 실패율이 정상화되고 적체된 `PENDING` 건은 [OrderNotificationFailureBacklog](#ordernotificationfailurebacklog) 절차에 따라 해소 여부를 확인한다.

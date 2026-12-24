@@ -12,7 +12,8 @@
 - [클러스터 운영 인시던트 & 함정 모음](Cluster-Ops-Incidents-and-Gotchas) — 인증서/프록시, 배포 사고, 재부팅 장애, CI/CD 함정, 게이트웨이 라우트 화이트리스트 등
 - [아키텍처 결정 기록 (ADR)](Architecture-Decision-Records) — 게이트웨이 단일 진입점, Keycloak 위임 인증, 단일 노드 유지, Outbox 우선, Redmine→GitHub Projects 전환, 캐시 계층·캐시 금지 목록
 - [도메인 용어 사전 (Glossary)](Glossary) — enum 값·API 필드·i18n 키·UI 라벨의 단일 기준(다른 저장소에 복제하지 않음)
-- [알림 대응 런북 (Alert Runbooks)](Alert-Runbooks) — Prometheus/Alertmanager 커스텀 알림별 1차 진단·복구 절차 (`runbook_url` 연결 대상)
+- [알림 대응 런북 (Alert Runbooks)](Alert-Runbooks)
+- [공개 문서 허브 (architecture/docs)](https://github.com/lee-dohyun/architecture/blob/main/docs/README.md) — 전 저장소 문서·공통 표준·공개 ADR·위키 단일 인덱스 — Prometheus/Alertmanager 커스텀 알림별 1차 진단·복구 절차 (`runbook_url` 연결 대상)
 
 ---
 
