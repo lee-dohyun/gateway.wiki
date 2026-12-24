@@ -119,10 +119,24 @@
 | 응답 필드 | `required` (boolean) |
 | 거부 코드 | `AGREEMENTS_REQUIRED`, `PHONE_NOT_VERIFIED`(회원가입과 같은 코드) |
 
-- 뜻: 소셜 로그인으로 만들어진 회원이 **필수 약관 동의 + 휴대폰 본인 인증**을 마치는 절차. 일반 가입은 이 둘을 가입 시점에 받으므로 대상이 아니다.
+- 뜻: 소셜 로그인으로 만들어진 회원이 **필수 약관 동의 + 휴대폰 번호 등록**을 마치는 절차. 일반 가입은 이 둘을 가입 시점에 받으므로 대상이 아니다.
 - **"온보딩 필요"의 판정 기준은 `members.current_phone_number IS NULL` 하나다.** 별도 상태 컬럼·enum 을 만들지 않았다 — 새로 만들면 두 기준이 어긋난다.
 - 파트너 포털의 **입점**(판매자 서류 심사, §8-1)과 다른 개념이다. 입점을 "온보딩"이라고 부르지 말 것.
 - 필수 약관 **동의 시각은 저장하지 않는다**(일반 가입도 같다 — 데이터 부재).
+
+- 2026-12-24부터 문자 인증을 임시로 꺼 두어 번호의 형식과 중복만 확인한다(gateway#437). 켜면 번호 인증도 요구한다.
+
+## 6-1-1. 가입 이메일 인증번호 (2026-12-24, gateway#437)
+출처: `auth.api` `EmailOtpController` / `email_verifications`, `customer.front` `app/signup`
+
+| 용어(화면) | 코드·컬럼·필드 | 뜻 |
+|---|---|---|
+| **이메일 인증번호** | `POST /api/auth/email/send-otp`·`verify-otp` | 가입 전에 메일로 보내는 6자리 숫자. 기존 회원의 링크 인증(`verify-email`)과 다르다 |
+| (화면에 없음) | `emailVerificationToken` | 인증번호를 확인한 사람에게만 주는 값. 가입 요청에 실어야 한다 |
+| (거부 코드) | `EMAIL_NOT_VERIFIED` | 가입: 이메일 인증이 없거나 30분이 지났다. 로그인: 이메일 미인증 계정 |
+| **문자 인증** 켜기/끄기 | `SMS_VERIFICATION_ENABLED` | 가입·가입 마무리에 휴대폰 문자 인증을 요구할지. 기본 `false` |
+
+- 인증된 휴대폰 번호와 입력만 받은 번호는 `phone_verifications` 에 회원과 연결된 행이 있는지로 구분한다.
 
 ## 6-2. 등급 수동 조정·고정 (2026-10-02, auth.api#49)
 출처: `auth.api` `AdminMemberGradeService`, `MemberGradeRecalculationService`, `members.grade_locked` / `grade_locked_until`
