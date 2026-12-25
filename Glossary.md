@@ -166,6 +166,8 @@
 | 값 | 언제 | 보내는 쪽 | dedupKey |
 |----|------|-----------|----------|
 | `ORDER_PAID` | 주문 결제 완료 직후 | order.api | `order-paid:<주문 id>` |
+| `RESTOCK_ALERT` | 품절 옵션 재고 `0 → >0` 복구 시 | product.api | `restock-alert:<alert publicId>` |
+| `PRODUCT_QUESTION_ANSWERED` | 상품 Q&A 답변 등록 시 | product.api | `question-answered:<question publicId>` |
 
 ## 6-4. 사업 문의 — 입점·광고 (2026-12-22, gateway#412)
 출처: `auth.api` `V15__business_inquiries.sql`·`com.dh.auth.entity.BusinessInquiry`
@@ -192,6 +194,23 @@
 | 게시 / 비공개 | `published` | `false` 면 쇼핑몰에 나오지 않고 상세는 404 |
 | 게시일 | `postedOn` / `posted_on` | 화면에 보이는 날짜. 예약 게시가 아니다 |
 | 표시 순서 | `sortOrder` / `sort_order` | FAQ 전용. 작은 숫자가 먼저 |
+
+## 6-6. 상품 Q&A·재입고 알림·리뷰 공식 답글 (2026-12-25, gateway#461·#462·#465)
+출처: `product.api` `V33__product_questions.sql`·`V34__restock_alerts.sql`·`V35__review_helpful_and_reply.sql`
+
+OpenAI 키 없이 동작하는 상품별 고객↔판매자/관리자 문의 게시판(`product_questions`), 품절 옵션 재입고 알림(`restock_alerts`), 상품 리뷰 공식 답글(`product_reviews.reply_*`).
+
+| 용어(화면) | 이름(코드) | 뜻 |
+|------|-----------|----|
+| 상품 Q&A | `product_questions`, API `/api/products/{id}/questions`·`/api/questions/**` | 외부 키 비의존 DB 기반 상품 문의. AI 카탈로그 추천(`/api/products/qa`)과 구별 |
+| 질문 식별자 | `publicId` / `public_id` | UUID. 순번 PK 는 외부에 노출하지 않는다 |
+| 질문 상태 | `status` | `OPEN` 답변 대기 · `ANSWERED` 답변 완료 |
+| 답변 주체 | `answeredByRole` / `answered_by_role` | `ADMIN` 관리자 답변 · `SELLER` 판매자 답변 |
+| 비밀글 | `secret` | `true` 면 작성자·해당 판매자·관리자 외에는 `masked=true`, 제목 `"비밀글입니다."`, 본문·답변 `null` |
+| 재입고 알림 | `restock_alerts`, API `/api/restock-alerts/**` | 품절 옵션(`stockQuantity === 0`)의 재고 `0 → >0` 전환 시 알림함 발송 |
+| 재입고 알림 상태 | `status` | `ACTIVE` 신청 중 · `NOTIFIED` 발송 완료 · `CANCELLED` 해지 |
+| 리뷰 공식 답글 작성자 구분 | `replyAuthorType` / `reply_author_type` | `ADMIN` 관리자 답글 · `SELLER` 판매자 답글 |
+| 리뷰 도움이 돼요 | `helpfulCount` / `helpfulByMe`, `product_review_helpful_votes` | 본인 리뷰 투표 불가(409), 1인 1회 멱등 |
 
 ## 7. 권한(역할)
 출처: 역할 이름이 등장하는 곳 — `gateway`, `product.api`, `order.api`, `auth.api` 코드 + Keycloak realm
